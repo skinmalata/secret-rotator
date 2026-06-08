@@ -319,29 +319,92 @@ async def scan_detail(scan_id: int):
         sev = f.get("severity", "low")
         sev_counts[sev] = sev_counts.get(sev, 0) + 1
         rotated_badge = ' <span class="badge badge-rotated">rotated</span>' if f.get("rotated") else ''
-        items += f"""<div class="result-item">
+        rotated_disabled = 'disabled' if f.get("rotated") else ''
+        rotated_text = 'Rotated ✅' if f.get("rotated") else 'Rotate via GCP SM'
+        items += f"""<div class="result-item" id="finding-{f['id']}">
 <span class="badge badge-{sev}">{sev}</span>{rotated_badge}
 <strong style="margin-left:.25rem">{f.get('pattern', '?')}</strong>
 <div class="file-ref">{f.get('file_path', '?')}:{f.get('line_number', '?')}</div>
 <div class="secret-preview">{f.get('match_preview', '')}</div>
 <div style="font-size:.8rem;color:#8b949e;margin-top:.25rem">{f.get('rotation_hint', '')}</div>
+<div class="actions">
+<button onclick="rotateFinding({f['id']})" class="danger" {rotated_disabled}>{rotated_text}</button>
+</div>
 </div>"""
     if not items:
         items = '<div class="empty-state"><p>No findings in this scan.</p></div>'
 
     tags = "".join(f'<span class="badge badge-{s}">{s} ({c})</span> ' for s, c in sev_counts.items() if c > 0)
+
+    import json
+    findings_json = json.dumps([{
+        "id": f["id"],
+        "pattern": f.get("pattern", ""),
+        "match_preview": f.get("match_preview", ""),
+        "file_path": f.get("file_path", ""),
+    } for f in findings])
+
     return page(f"""
 <div class="card">
-<h2>🔍 Scan Results: {scan['project_path']}</h2>
+<h2>\U0001f50d Scan Results: {scan['project_path']}</h2>
 <div style="color:#8b949e;font-size:.9rem;margin-bottom:1rem">
-Branch: <strong>{scan['branch']}</strong> · Files scanned: <strong>{scan['files_scanned']}</strong> ·
-Total findings: <strong>{scan['total_findings']}</strong> ·
+Branch: <strong>{scan['branch']}</strong> \u00b7 Files scanned: <strong>{scan['files_scanned']}</strong> \u00b7
+Total findings: <strong>{scan['total_findings']}</strong> \u00b7
 Date: {scan['created_at'][:19].replace('T', ' ')}
 </div>
 {tags}
 <div style="margin-top:1rem">{items}</div>
-<a href="/dashboard" class="secondary" style="display:inline-block;margin-top:1rem;color:#8b949e">← Back to Dashboard</a>
+<a href="/dashboard" style="display:inline-block;margin-top:1rem;color:#8b949e">\u2190 Back to Dashboard</a>
 </div>
+
+<script>
+const FINDINGS = {findings_json};
+
+async function rotateFinding(id) {{
+    const f = FINDINGS.find(x => x.id === id);
+    if (!f) return;
+    const btn = document.querySelector(`#finding-${{id}} .danger`);
+    btn.disabled = true;
+    btn.textContent = 'Rotating...';
+    try {{
+        const resp = await fetch('/api/rotate', {{
+            method:'POST', headers:{{'Content-Type':'application/json'}},
+            body: JSON.stringify({{
+                secret_text: f.match_preview,
+                secret_type: f.pattern,
+                file_path: f.file_path,
+            }}),
+        }});
+        const result = await resp.json();
+        if (result.success) {{
+            btn.textContent = 'Rotated \u2705';
+            btn.disabled = true;
+            showToast('Secret rotated in GCP Secret Manager', true);
+            const badge = document.querySelector(`#finding-${{id}} .badge-rotated`);
+            if (!badge) {{
+                const sevBadge = document.querySelector(`#finding-${{id}} .badge-critical, #finding-${{id}} .badge-high, #finding-${{id}} .badge-medium, #finding-${{id}} .badge-low`);
+                if (sevBadge) {{
+                    sevBadge.insertAdjacentHTML('afterend', ' <span class="badge badge-rotated">rotated</span>');
+                }}
+            }}
+        }} else {{
+            btn.textContent = 'Failed \u274c';
+            showToast('Rotation failed: ' + (result.error || 'unknown'), false);
+        }}
+    }} catch(e) {{
+        btn.textContent = 'Error \u274c';
+        showToast('Request failed', false);
+    }}
+}}
+
+function showToast(msg, success) {{
+    const t = document.createElement('div');
+    t.className = 'toast ' + (success ? 'success' : 'error');
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 4000);
+}}
+</script>
 """)
 
 
