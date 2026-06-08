@@ -26,3 +26,6 @@ htmlcov/
 
 # Deployment
 *.env
+
+# Application data (SQLite database, encryption keys)
+data/

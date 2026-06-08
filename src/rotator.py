@@ -54,7 +54,7 @@ def ensure_secret_exists(client: secretmanager.SecretManagerServiceClient, paren
             secret_id=secret_id,
             secret={
                 "replication": {"automatic": {}},
-                "labels": {"rotated_by": "secret-rotator-agent", "created": datetime.now(timezone.utc).isoformat()},
+                "labels": {"rotated_by": "secret-rotator-agent", "created": datetime.now(timezone.utc).strftime("%Y-%m-%d")},
             },
         )
         return new_secret.name
