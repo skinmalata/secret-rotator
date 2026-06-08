@@ -426,22 +426,56 @@ async def settings_page():
     has_key = "Yes" if ENCRYPTION_KEY else "No (tokens stored as-is)"
 
     html = """
+<style>
+.guide-link{color:#58a6ff;cursor:pointer;font-size:.8rem;margin-left:.4rem;text-decoration:none;border-bottom:1px dashed #58a6ff;white-space:nowrap}
+.guide-link:hover{color:#79c0ff}
+.guide-box{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:.8rem;margin:.5rem 0 .8rem 0;font-size:.8rem;line-height:1.5;display:none}
+.guide-box.open{display:block}
+.guide-box ol{margin:0;padding-left:1.2rem}
+.guide-box li{margin-bottom:.3rem;color:#c9d1d9}
+.guide-box code{background:#21262d;padding:.1rem .3rem;border-radius:3px;font-size:.75rem;color:#d29922}
+.guide-box strong{color:#f0f6fc}
+</style>
+
 <div class="card">
 <h2>\u2699\ufe0f Configuration</h2>
 <form id="settingsForm">
 <div class="grid">
 <div>
-<label for="gitlab_token">GitLab Personal Access Token</label>
+<label for="gitlab_token">GitLab Personal Access Token <span class="guide-link" onclick="toggleGuide('gitlab-guide')">(how to get)</span></label>
 <input type="password" id="gitlab_token" name="gitlab_token" placeholder="glpat-..." value="__STORED_TOKEN__" autocomplete="off">
 <div style="font-size:.8rem;color:#8b949e;margin-top:-.5rem;margin-bottom:.5rem">Current: __MASKED__</div>
+<div id="gitlab-guide" class="guide-box">
+<ol>
+<li>Go to <strong>GitLab.com</strong> \u2192 click your avatar \u2192 <strong>Preferences</strong></li>
+<li>Sidebar \u2192 <strong>Access Tokens</strong></li>
+<li>Click <strong>Add new token</strong></li>
+<li>Name it <code>secret-rotator</code></li>
+<li>Expiration: <strong>No expiration</strong> (or set far future)</li>
+<li>Select scopes: <strong><code>read_api</code></strong>, <strong><code>write_repository</code></strong>, <strong><code>api</code></strong></li>
+<li>Click <strong>Create personal access token</strong></li>
+<li>Copy the token (starts with <code>glpat-</code>) and paste it above</li>
+</ol>
+</div>
 </div>
 <div>
-<label for="gcp_project_id">GCP Project ID</label>
+<label for="gcp_project_id">GCP Project ID <span class="guide-link" onclick="toggleGuide('gcp-guide')">(how to get)</span></label>
 <input type="text" id="gcp_project_id" name="gcp_project_id" value="__GCP_PROJECT__">
+<div id="gcp-guide" class="guide-box">
+<ol>
+<li>Go to <strong>console.cloud.google.com</strong></li>
+<li>At the top, click the project dropdown</li>
+<li>Click <strong>New Project</strong> or select an existing one</li>
+<li>Find your <strong>Project ID</strong> in the project info card</li>
+<li>Or run: <code>gcloud projects list</code> in your terminal</li>
+<li>Paste the Project ID above</li>
+</ol>
+</div>
 </div>
 <div>
 <label for="default_project">Default Project Path</label>
 <input type="text" id="default_project" name="default_project" value="__DEFAULT_PROJECT__" placeholder="my-group/my-project">
+<div style="font-size:.8rem;color:#8b949e;margin-top:-.5rem">The GitLab project path you scan most often</div>
 </div>
 <div>
 <label for="default_branch">Default Branch</label>
@@ -488,6 +522,10 @@ async def settings_page():
 </div>
 
 <script>
+function toggleGuide(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('open');
+}
 document.getElementById('settingsForm').onsubmit = async (e) => {
 e.preventDefault();
 const fd = new FormData(e.target);
