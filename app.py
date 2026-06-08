@@ -500,8 +500,34 @@ async def settings_page():
 </select>
 </div>
 <div>
-<label for="webhook_url">Webhook URL</label>
+<label for="webhook_url">Webhook URL <span class="guide-link" onclick="toggleGuide('webhook-guide')">(how to get)</span></label>
 <input type="url" id="webhook_url" placeholder="https://hooks.slack.com/services/...">
+<div id="webhook-guide" class="guide-box">
+<p style="color:#8b949e;margin-bottom:.5rem">Choose your channel type above, then follow the guide:</p>
+<div id="guide-slack">
+<strong>Slack:</strong>
+<ol>
+<li>Go to <strong>api.slack.com/apps</strong> \u2192 <strong>Create New App</strong></li>
+<li>Choose <strong>From scratch</strong>, name it, pick your workspace</li>
+<li>Sidebar \u2192 <strong>Incoming Webhooks</strong></li>
+<li>Toggle <strong>Activate Incoming Webhooks</strong> to On</li>
+<li>Click <strong>Add New Webhook to Workspace</strong></li>
+<li>Select a channel and click <strong>Allow</strong></li>
+<li>Copy the <strong>Webhook URL</strong> and paste it above</li>
+</ol>
+</div>
+<div id="guide-discord" style="display:none">
+<strong>Discord:</strong>
+<ol>
+<li>Open your Discord server \u2192 click the <strong>gear icon</strong> next to a channel</li>
+<li>Go to <strong>Integrations</strong> \u2192 <strong>Webhooks</strong></li>
+<li>Click <strong>Create Webhook</strong></li>
+<li>Name it <code>Secret Rotator</code></li>
+<li>Click <strong>Copy Webhook URL</strong></li>
+<li>Paste it above</li>
+</ol>
+</div>
+</div>
 </div>
 </div>
 <label for="notify_on">Notify on</label>
@@ -526,6 +552,14 @@ function toggleGuide(id) {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('open');
 }
+function updateWebhookGuide() {
+    const ct = document.getElementById('channel_type');
+    const s = document.getElementById('guide-slack');
+    const d = document.getElementById('guide-discord');
+    if (s && d) { s.style.display = ct.value === 'slack' ? 'block' : 'none'; d.style.display = ct.value === 'discord' ? 'block' : 'none'; }
+}
+document.addEventListener('DOMContentLoaded', updateWebhookGuide);
+document.getElementById('channel_type').onchange = updateWebhookGuide;
 document.getElementById('settingsForm').onsubmit = async (e) => {
 e.preventDefault();
 const fd = new FormData(e.target);
